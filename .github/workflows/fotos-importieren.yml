@@ -1,0 +1,43 @@
+name: Projektfotos importieren
+# Einmalig: lädt die Projektfotos von der alten Sites-Website in img/projekte
+# und speichert sie im Repository. Muss laufen, BEVOR die Domain umgestellt wird.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fotos herunterladen
+        run: |
+          mkdir -p img/projekte
+          dl() {
+            out="img/projekte/$2.jpg"
+            if [ -s "$out" ]; then echo "vorhanden: $out"; return; fi
+            for host in https://masam-group.ch https://www.masam-group.ch; do
+              if curl -fsSL "$host/.cm4all/mediadb/$1" -o "$out"; then echo "geladen: $out"; return; fi
+            done
+            echo "FEHLT: $out"; rm -f "$out"
+          }
+          dl "WhatsApp%20Image%202026-11-01%20at%2018.44.34%20%281%29.jpeg" "verteiler-armaflex"
+          dl "WhatsApp%20Image%202026-11-01%20at%2018.44.34%20%283%29_1.jpeg" "technikraum"
+          dl "WhatsApp%20Image%202026-11-01%20at%2020.18.06%20%282%29.jpeg" "leitungen-untergeschoss"
+          dl "WhatsApp%20Image%202026-11-01%20at%2020.18.06%20%283%29.jpeg" "leitung-trapezblechdecke"
+          dl "WhatsApp%20Image%202026-11-01%20at%2018.44.34%20%284%29.jpeg" "lueftungskanal"
+          dl "WhatsApp%20Image%202026-11-01%20at%2020.18.06%20%281%29.jpeg" "pvc-mantel-heizraum"
+          dl "WhatsApp%20Image%202026-11-01%20at%2020.18.05%20%282%29.jpeg" "steigzone-alu"
+          dl "WhatsApp%20Image%202026-11-01%20at%2018.45.03.jpeg" "parkett-korridor"
+          dl "WhatsApp%20Image%202026-11-01%20at%2018.45.03%20%281%29.jpeg" "parkett-cheminee"
+          dl "WhatsApp%20Image%202026-11-01%20at%2018.45.03%20%282%29.jpeg" "boden-korridor"
+          dl "WhatsApp%20Image%202026-11-01%20at%2018.45.03%20%283%29.jpeg" "eichenboden"
+          dl "WhatsApp%20Image%202026-11-01%20at%2018.44.34%20%282%29.jpeg" "verteilerbatterie"
+      - name: Speichern
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add img/projekte
+          git diff --cached --quiet || (git commit -m "Projektfotos importiert" && git push)
